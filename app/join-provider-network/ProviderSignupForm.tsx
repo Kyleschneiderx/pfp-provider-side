@@ -5,11 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { ctaLinks } from "@/lib/providerPageContent";
-import {
-  initialSubmitState,
-  submitProviderSignupAction,
-  type SubmitState,
-} from "./actions";
+import { submitProviderSignupAction } from "./actions";
+import { initialSubmitState, type SubmitState } from "./types";
 
 const providerTypes = [
   "Pelvic PT",

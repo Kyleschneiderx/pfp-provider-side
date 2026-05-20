@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { submitProviderSignup } from "@/lib/gravityForms";
+import type { SubmitState } from "./types";
 
 const providerTypes = [
   "Pelvic PT",
@@ -61,14 +62,6 @@ const schema = z.object({
   utmMedium: z.string().max(120).optional().or(z.literal("")),
 });
 
-export type SubmitState = {
-  status: "idle" | "success" | "error";
-  message?: string;
-  fieldErrors?: Partial<Record<keyof z.infer<typeof schema>, string>>;
-};
-
-export const initialSubmitState: SubmitState = { status: "idle" };
-
 export async function submitProviderSignupAction(
   _prev: SubmitState,
   formData: FormData,
@@ -77,10 +70,10 @@ export async function submitProviderSignupAction(
   const parsed = schema.safeParse(raw);
 
   if (!parsed.success) {
-    const fieldErrors: SubmitState["fieldErrors"] = {};
+    const fieldErrors: NonNullable<SubmitState["fieldErrors"]> = {};
     for (const issue of parsed.error.issues) {
-      const key = issue.path[0] as keyof z.infer<typeof schema>;
-      if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+      const key = issue.path[0] as keyof NonNullable<SubmitState["fieldErrors"]>;
+      if (key && !fieldErrors[key]) fieldErrors[key] = issue.message;
     }
     return {
       status: "error",
