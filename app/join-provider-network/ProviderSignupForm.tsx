@@ -37,11 +37,18 @@ const steps = [
   { title: "A bit more", description: "Optional details" },
 ] as const;
 
-// Fields required to advance from each step
-const stepFieldNames: string[][] = [
+// Fields required to advance from each step (used by native validity check)
+const stepRequiredFields: string[][] = [
   ["fullName", "email"],
   ["providerType", "state", "practiceType"],
   [],
+];
+
+// Every field that lives on each step (used for auto-jump after server validation)
+const stepAllFields: string[][] = [
+  ["fullName", "email"],
+  ["providerType", "state", "practiceType", "practiceName", "website"],
+  ["certifications", "yearsExperience", "message", "betaInterest"],
 ];
 
 export function ProviderSignupForm({
@@ -62,22 +69,35 @@ export function ProviderSignupForm({
   const formRef = useRef<HTMLFormElement>(null);
   const isLastStep = step === steps.length - 1;
 
-  // If server returned per-field errors, jump to the earliest step that owns one.
+  // If the server returned per-field errors, jump to the earliest step that owns one.
+  // Safety net: if no step matches (shouldn't happen), jump to step 0 so the user isn't stranded.
   useEffect(() => {
-    if (state.status !== "error" || !state.fieldErrors) return;
-    const erroredFields = Object.keys(state.fieldErrors);
-    for (let i = 0; i < stepFieldNames.length; i++) {
-      if (stepFieldNames[i].some((f) => erroredFields.includes(f))) {
+    if (state.status !== "error") return;
+    const errored = state.fieldErrors ? Object.keys(state.fieldErrors) : [];
+    if (errored.length === 0) return;
+    for (let i = 0; i < stepAllFields.length; i++) {
+      if (stepAllFields[i].some((f) => errored.includes(f))) {
         setStep(i);
         return;
       }
     }
+    setStep(0);
   }, [state]);
+
+  // Whether the banner is meaningful on the current step (i.e., a visible field is errored
+  // or it's a general non-field error).
+  const erroredFieldsOnThisStep = state.fieldErrors
+    ? Object.keys(state.fieldErrors).filter((f) => stepAllFields[step].includes(f))
+    : [];
+  const showBanner =
+    state.status === "error" &&
+    !!state.message &&
+    (erroredFieldsOnThisStep.length > 0 || !state.fieldErrors);
 
   function validateCurrentStep(): boolean {
     const form = formRef.current;
     if (!form) return true;
-    const names = stepFieldNames[step];
+    const names = stepRequiredFields[step];
     if (names.length === 0) return true;
 
     let firstInvalid: HTMLInputElement | HTMLSelectElement | null = null;
@@ -171,7 +191,7 @@ export function ProviderSignupForm({
       )}
       {utmMedium && <input type="hidden" name="utmMedium" value={utmMedium} />}
 
-      {state.status === "error" && state.message && (
+      {showBanner && (
         <div
           role="alert"
           className="mt-6 rounded-2xl border border-pfp-accent-dark/40 bg-pfp-accent/30 px-4 py-3 text-sm text-pfp-text"
