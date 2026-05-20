@@ -218,7 +218,7 @@ export function ProviderSignupForm({
           </Field>
         </div>
         <p className="mt-5 text-sm text-pfp-muted">
-          We'll use this to reach out with next steps. No spam — ever.
+          We'll use this to reach out with next steps.
         </p>
       </StepPanel>
 
