@@ -138,6 +138,17 @@ export function ProviderSignupForm({
     setStep((s) => Math.max(s - 1, 0));
   }
 
+  // Bulletproof: never allow the form to submit unless the user is on the final step.
+  // Catches accidental submissions from Enter keypresses, button-position double-clicks,
+  // or any other browser-default form behavior.
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    if (!isLastStep) {
+      e.preventDefault();
+      handleNext();
+    }
+    // Otherwise let the form's `action` prop run normally.
+  }
+
   if (state.status === "success") {
     return (
       <div className="rounded-card border border-pfp-border bg-pfp-white p-8 md:p-10 shadow-card text-center">
@@ -171,6 +182,7 @@ export function ProviderSignupForm({
     <form
       ref={formRef}
       action={formAction}
+      onSubmit={handleSubmit}
       noValidate={false}
       className="rounded-card border border-pfp-border bg-pfp-white p-6 md:p-10 shadow-card"
     >
@@ -438,12 +450,13 @@ export function ProviderSignupForm({
         </p>
 
         {isLastStep ? (
-          <Button type="submit" variant="primary" size="lg">
+          <Button key="submit-btn" type="submit" variant="primary" size="lg">
             {pending ? "Submitting…" : "Submit application"}
             {!pending && <Icon name="arrow-right" className="h-4 w-4" />}
           </Button>
         ) : (
           <Button
+            key={`next-btn-${step}`}
             type="button"
             variant="primary"
             size="lg"
