@@ -34,23 +34,24 @@ export type ProviderSignupPayload = {
   utmMedium?: string;
 };
 
-// Replace each "0" with the numeric Gravity Forms field ID once the form
-// is built. Until these match real IDs, GF will silently drop those fields.
+// Field IDs verified against the live "Provider Enrollment Form" (form ID 18)
+// in WordPress on 2026-05-20 via /api/gf-debug. If you ever delete and
+// recreate fields in GF, the IDs will change — re-verify before relying.
 export const PROVIDER_SIGNUP_FIELD_IDS = {
-  fullName: 1,
-  email: 2,
-  providerType: 3,
-  practiceType: 4,
-  state: 5,
-  practiceName: 6,
-  website: 7,
-  certifications: 8,
-  yearsExperience: 9,
-  betaInterest: 10,
-  message: 11,
-  utmSource: 12,
-  utmCampaign: 13,
-  utmMedium: 14,
+  fullName: 3,
+  email: 5,
+  providerType: 6,
+  practiceType: 7,
+  state: 8,
+  practiceName: 9,
+  website: 10,
+  certifications: 11,
+  yearsExperience: 12,
+  betaInterest: 13,
+  message: 14,
+  utmSource: 16,
+  utmCampaign: 17,
+  utmMedium: 18,
 } as const;
 
 type FieldKey = keyof typeof PROVIDER_SIGNUP_FIELD_IDS;
