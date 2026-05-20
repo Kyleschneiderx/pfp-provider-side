@@ -72,16 +72,6 @@ export default async function JoinProviderNetworkPage({
                     </li>
                   ))}
                 </ul>
-                <div className="mt-8 rounded-2xl border border-pfp-border bg-pfp-white/70 backdrop-blur-sm p-4 text-sm text-pfp-muted">
-                  Questions before applying? Email{" "}
-                  <a
-                    href="mailto:kyle@schneidermedia.co"
-                    className="font-medium text-pfp-primary-dark hover:text-pfp-primary"
-                  >
-                    kyle@schneidermedia.co
-                  </a>
-                  .
-                </div>
               </div>
 
               <div>

@@ -115,7 +115,7 @@ export async function submitProviderSignupAction(
     return {
       status: "error",
       message:
-        "We couldn't submit your application right now. Please try again, or email kyle@schneidermedia.co.",
+        "We couldn't submit your application right now. Please try again in a moment.",
     };
   }
 
