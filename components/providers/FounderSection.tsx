@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Icon } from "@/components/ui/Icon";
 import { Section } from "@/components/ui/Section";
 
@@ -10,53 +11,23 @@ export function FounderSection() {
             aria-hidden="true"
             className="absolute -inset-6 -z-10 rounded-[40px] bg-gradient-to-br from-pfp-primary-light via-pfp-bg-soft to-pfp-accent/70 blur-2xl"
           />
-          <div className="relative aspect-[4/5] rounded-[32px] overflow-hidden border border-pfp-border shadow-card">
-            {/* Editorial illustrated portrait — designed placeholder until real photo is added at /public/founder.jpg */}
-            <div className="absolute inset-0 bg-gradient-to-br from-pfp-primary-light via-pfp-bg-cream to-pfp-accent" />
-            <svg
-              className="absolute inset-0 h-full w-full"
-              viewBox="0 0 400 500"
-              fill="none"
-              aria-hidden="true"
-              preserveAspectRatio="xMidYMid slice"
-            >
-              <defs>
-                <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#736ced" stopOpacity="0.85" />
-                  <stop offset="100%" stopColor="#17183b" stopOpacity="0.95" />
-                </linearGradient>
-                <linearGradient id="headGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#d7c7e2" />
-                  <stop offset="100%" stopColor="#9f9fed" />
-                </linearGradient>
-                <radialGradient id="haloGrad" cx="50%" cy="35%" r="40%">
-                  <stop offset="0%" stopColor="#ffffff" stopOpacity="0.6" />
-                  <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-                </radialGradient>
-              </defs>
-              <circle cx="200" cy="190" r="180" fill="url(#haloGrad)" />
-              <path
-                d="M70 500 C 70 380, 130 320, 200 320 C 270 320, 330 380, 330 500 Z"
-                fill="url(#bodyGrad)"
-              />
-              <circle cx="200" cy="210" r="78" fill="url(#headGrad)" />
-              <path
-                d="M148 210 C 148 158, 165 130, 200 130 C 235 130, 252 158, 252 210"
-                fill="#17183b"
-                opacity="0.55"
-              />
-              <circle cx="200" cy="285" r="14" fill="#17183b" opacity="0.4" />
-            </svg>
-            <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-pfp-primary-dark/60 to-transparent" />
+          <div className="relative aspect-square rounded-[32px] overflow-hidden border border-pfp-border shadow-card bg-gradient-to-br from-pfp-primary-light via-pfp-bg-cream to-pfp-accent/70">
+            <Image
+              src="/sheree-dibiase.png"
+              alt="Sheree DiBiase, PT, PRPC — founder of Pelvic Floor Pro"
+              fill
+              sizes="(min-width: 1024px) 28rem, (min-width: 640px) 24rem, 100vw"
+              priority
+              className="object-cover object-center"
+            />
+            <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-pfp-primary-dark/40 to-transparent" />
             <div className="absolute left-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-pfp-white/85 backdrop-blur-sm border border-pfp-border px-3 py-1 text-[10px] uppercase tracking-[0.18em] font-medium text-pfp-primary-dark">
               <span className="h-1.5 w-1.5 rounded-full bg-pfp-primary" />
               Founder
             </div>
           </div>
           <div className="relative mt-[-28px] mx-5 rounded-2xl bg-pfp-white border border-pfp-border p-5 shadow-card">
-            <p className="font-serif text-xl text-pfp-text">
-              Sheree DiBiase
-            </p>
+            <p className="font-serif text-xl text-pfp-text">Sheree DiBiase</p>
             <p className="text-sm text-pfp-muted">PT, PRPC</p>
             <p className="mt-2 text-xs text-pfp-primary font-medium">
               Founder of Pelvic Floor Pro
