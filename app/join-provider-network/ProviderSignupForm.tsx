@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -34,6 +34,19 @@ const yearsBuckets = [
   { value: "10+", label: "10+ years" },
 ];
 
+const steps = [
+  { title: "About you", description: "Who you are" },
+  { title: "Your practice", description: "Where you work" },
+  { title: "A bit more", description: "Optional details" },
+] as const;
+
+// Fields required to advance from each step
+const stepFieldNames: string[][] = [
+  ["fullName", "email"],
+  ["providerType", "state", "practiceType"],
+  [],
+];
+
 export function ProviderSignupForm({
   utmSource,
   utmCampaign,
@@ -47,6 +60,66 @@ export function ProviderSignupForm({
     submitProviderSignupAction,
     initialSubmitState,
   );
+
+  const [step, setStep] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  const isLastStep = step === steps.length - 1;
+
+  // If server returned per-field errors, jump to the earliest step that owns one.
+  useEffect(() => {
+    if (state.status !== "error" || !state.fieldErrors) return;
+    const erroredFields = Object.keys(state.fieldErrors);
+    for (let i = 0; i < stepFieldNames.length; i++) {
+      if (stepFieldNames[i].some((f) => erroredFields.includes(f))) {
+        setStep(i);
+        return;
+      }
+    }
+  }, [state]);
+
+  function validateCurrentStep(): boolean {
+    const form = formRef.current;
+    if (!form) return true;
+    const names = stepFieldNames[step];
+    if (names.length === 0) return true;
+
+    let firstInvalid: HTMLInputElement | HTMLSelectElement | null = null;
+    for (const name of names) {
+      const fields = form.elements.namedItem(name);
+      if (!fields) continue;
+
+      if (fields instanceof RadioNodeList) {
+        const radios = Array.from(fields).filter(
+          (n): n is HTMLInputElement => n instanceof HTMLInputElement,
+        );
+        const anyChecked = radios.some((r) => r.checked);
+        if (!anyChecked && !firstInvalid && radios[0]) {
+          firstInvalid = radios[0];
+        }
+      } else {
+        const el = fields as HTMLInputElement | HTMLSelectElement;
+        if (!el.checkValidity() && !firstInvalid) {
+          firstInvalid = el;
+        }
+      }
+    }
+
+    if (firstInvalid) {
+      firstInvalid.reportValidity();
+      firstInvalid.focus();
+      return false;
+    }
+    return true;
+  }
+
+  function handleNext() {
+    if (!validateCurrentStep()) return;
+    setStep((s) => Math.min(s + 1, steps.length - 1));
+  }
+
+  function handleBack() {
+    setStep((s) => Math.max(s - 1, 0));
+  }
 
   if (state.status === "success") {
     return (
@@ -79,10 +152,13 @@ export function ProviderSignupForm({
 
   return (
     <form
+      ref={formRef}
       action={formAction}
-      noValidate
+      noValidate={false}
       className="rounded-card border border-pfp-border bg-pfp-white p-6 md:p-10 shadow-card"
     >
+      <Stepper current={step} total={steps.length} steps={steps} />
+
       {/* Honeypot */}
       <input
         type="text"
@@ -101,13 +177,14 @@ export function ProviderSignupForm({
       {state.status === "error" && state.message && (
         <div
           role="alert"
-          className="mb-6 rounded-2xl border border-pfp-accent-dark/40 bg-pfp-accent/30 px-4 py-3 text-sm text-pfp-text"
+          className="mt-6 rounded-2xl border border-pfp-accent-dark/40 bg-pfp-accent/30 px-4 py-3 text-sm text-pfp-text"
         >
           {state.message}
         </div>
       )}
 
-      <FormSection title="About you">
+      {/* Step 1: About you — fields kept mounted in all steps so the final submit captures everything */}
+      <StepPanel active={step === 0}>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
             label="Full name"
@@ -140,9 +217,13 @@ export function ProviderSignupForm({
             />
           </Field>
         </div>
-      </FormSection>
+        <p className="mt-5 text-sm text-pfp-muted">
+          We'll use this to reach out with next steps. No spam — ever.
+        </p>
+      </StepPanel>
 
-      <FormSection title="Your practice">
+      {/* Step 2: Your practice */}
+      <StepPanel active={step === 1}>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
             label="Provider type"
@@ -202,7 +283,7 @@ export function ProviderSignupForm({
           <Field
             label="Practice website"
             name="website"
-            hint="Optional, but helpful for verification"
+            hint="Optional, but helpful"
             error={state.fieldErrors?.website}
           >
             <input
@@ -245,9 +326,10 @@ export function ProviderSignupForm({
             </div>
           </Field>
         </div>
-      </FormSection>
+      </StepPanel>
 
-      <FormSection title="Optional details">
+      {/* Step 3: A bit more */}
+      <StepPanel active={step === 2}>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
             label="Pelvic health certifications"
@@ -312,35 +394,108 @@ export function ProviderSignupForm({
             being built.
           </span>
         </label>
-      </FormSection>
 
-      <div className="mt-8 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-pfp-muted">
+        <p className="mt-6 text-xs text-pfp-muted">
           By submitting you agree to be contacted by the Pelvic Floor Pro team
           about your application.
         </p>
-        <Button type="submit" variant="primary" size="lg" aria-label="Submit application">
-          {pending ? "Submitting…" : "Submit application"}
-          {!pending && <Icon name="arrow-right" className="h-4 w-4" />}
-        </Button>
+      </StepPanel>
+
+      {/* Navigation */}
+      <div className="mt-8 flex items-center justify-between gap-3 border-t border-pfp-border pt-6">
+        <button
+          type="button"
+          onClick={handleBack}
+          disabled={step === 0}
+          className="inline-flex items-center gap-2 rounded-pill px-4 py-2.5 text-sm font-medium text-pfp-primary-dark hover:bg-pfp-primary-light/60 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+        >
+          <Icon
+            name="arrow-right"
+            className="h-4 w-4 rotate-180"
+          />
+          Back
+        </button>
+
+        <p className="hidden sm:block text-xs text-pfp-muted">
+          Step {step + 1} of {steps.length}
+        </p>
+
+        {isLastStep ? (
+          <Button type="submit" variant="primary" size="lg">
+            {pending ? "Submitting…" : "Submit application"}
+            {!pending && <Icon name="arrow-right" className="h-4 w-4" />}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="primary"
+            size="lg"
+            onClick={handleNext}
+          >
+            Continue
+            <Icon name="arrow-right" className="h-4 w-4" />
+          </Button>
+        )}
       </div>
     </form>
   );
 }
 
-function FormSection({
-  title,
+function StepPanel({
+  active,
   children,
 }: {
-  title: string;
+  active: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className="mt-2 first:mt-0 [&:not(:first-child)]:mt-8 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-pfp-border [&:not(:first-child)]:pt-8">
-      <p className="text-[11px] uppercase tracking-[0.18em] font-medium text-pfp-primary mb-5">
-        {title}
-      </p>
+    <div
+      className={active ? "mt-8 animate-fade-up" : "hidden"}
+      aria-hidden={!active}
+    >
       {children}
+    </div>
+  );
+}
+
+function Stepper({
+  current,
+  total,
+  steps,
+}: {
+  current: number;
+  total: number;
+  steps: readonly { title: string; description: string }[];
+}) {
+  return (
+    <div>
+      <div className="flex items-center gap-2">
+        {Array.from({ length: total }).map((_, i) => {
+          const done = i < current;
+          const active = i === current;
+          return (
+            <div
+              key={i}
+              className={`h-1.5 flex-1 rounded-full transition-colors ${
+                done || active ? "bg-pfp-primary" : "bg-pfp-border"
+              }`}
+            />
+          );
+        })}
+      </div>
+      <div className="mt-4 flex items-baseline justify-between gap-3">
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.18em] font-medium text-pfp-primary">
+            Step {current + 1} of {total}
+          </p>
+          <h2 className="mt-1 font-serif text-2xl md:text-[26px] text-pfp-text leading-tight">
+            {steps[current].title}
+          </h2>
+        </div>
+        <p className="text-sm text-pfp-muted hidden sm:block">
+          {steps[current].description}
+        </p>
+      </div>
     </div>
   );
 }
